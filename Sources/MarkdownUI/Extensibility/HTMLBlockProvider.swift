@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// ```swift
 /// struct VideoHTMLBlockProvider: HTMLBlockProvider {
-///   func makeHTMLBlock(html: String) -> some View {
+///   func makeHTMLBlock(html: String, baseURL: URL?) -> some View {
 ///     if let videoURL = extractVideoURL(from: html) {
 ///       VideoPlayer(player: AVPlayer(url: videoURL))
 ///     } else {
@@ -30,8 +30,10 @@ public protocol HTMLBlockProvider {
   /// The ``Markdown`` views in a view hierarchy where this provider is the current HTML block provider
   /// will call this method for each HTML block in their contents.
   ///
-  /// - Parameter html: The raw HTML content to render.
-  @ViewBuilder func makeHTMLBlock(html: String) -> Body
+  /// - Parameters:
+  ///   - html: The raw HTML content to render.
+  ///   - baseURL: The base URL used to resolve relative URLs in the Markdown content.
+  @ViewBuilder func makeHTMLBlock(html: String, baseURL: URL?) -> Body
 }
 
 /// An HTML block provider that renders HTML as plain text in a paragraph.
@@ -42,7 +44,7 @@ public struct DefaultHTMLBlockProvider: HTMLBlockProvider {
   /// Creates a default HTML block provider.
   public init() {}
 
-  public func makeHTMLBlock(html: String) -> some View {
+  public func makeHTMLBlock(html: String, baseURL: URL?) -> some View {
     Text(html)
   }
 }
@@ -55,15 +57,15 @@ extension HTMLBlockProvider where Self == DefaultHTMLBlockProvider {
 }
 
 struct AnyHTMLBlockProvider: HTMLBlockProvider {
-  private let _makeHTMLBlock: (String) -> AnyView
+  private let _makeHTMLBlock: (String, URL?) -> AnyView
 
   init<H: HTMLBlockProvider>(_ htmlBlockProvider: H) {
-    self._makeHTMLBlock = {
-      AnyView(htmlBlockProvider.makeHTMLBlock(html: $0))
+    self._makeHTMLBlock = { html, baseURL in
+      AnyView(htmlBlockProvider.makeHTMLBlock(html: html, baseURL: baseURL))
     }
   }
 
-  func makeHTMLBlock(html: String) -> some View {
-    self._makeHTMLBlock(html)
+  func makeHTMLBlock(html: String, baseURL: URL?) -> some View {
+    self._makeHTMLBlock(html, baseURL)
   }
 }

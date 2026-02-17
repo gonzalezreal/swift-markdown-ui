@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HTMLBlockView: View {
   @Environment(\.htmlBlockProvider) private var htmlBlockProvider
+  @Environment(\.baseURL) private var baseURL
 
   private let content: String
 
@@ -10,6 +11,6 @@ struct HTMLBlockView: View {
   }
 
   var body: some View {
-    self.htmlBlockProvider.makeHTMLBlock(html: self.content)
+    self.htmlBlockProvider.makeHTMLBlock(html: self.content, baseURL: self.baseURL)
   }
 }
