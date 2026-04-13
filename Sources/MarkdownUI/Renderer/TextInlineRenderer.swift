@@ -29,6 +29,7 @@ private struct TextInlineRenderer {
   private let softBreakMode: SoftBreak.Mode
   private let attributes: AttributeContainer
   private var shouldSkipNextWhitespace = false
+  private var pendingAttributedString = AttributedString()
 
   init(
     baseURL: URL?,
@@ -48,6 +49,7 @@ private struct TextInlineRenderer {
     for inline in inlines {
       self.render(inline)
     }
+    self.flushPendingText()
   }
 
   private mutating func render(_ inline: InlineNode) {
@@ -102,20 +104,25 @@ private struct TextInlineRenderer {
 
   private mutating func renderImage(_ source: String) {
     if let image = self.images[source] {
+      self.flushPendingText()
       self.result = self.result + Text(image)
     }
   }
 
+  private mutating func flushPendingText() {
+    if !self.pendingAttributedString.characters.isEmpty {
+      self.result = self.result + Text(self.pendingAttributedString)
+      self.pendingAttributedString = AttributedString()
+    }
+  }
+
   private mutating func defaultRender(_ inline: InlineNode) {
-    self.result =
-      self.result
-      + Text(
-        inline.renderAttributedString(
-          baseURL: self.baseURL,
-          textStyles: self.textStyles,
-          softBreakMode: self.softBreakMode,
-          attributes: self.attributes
-        )
+    self.pendingAttributedString +=
+      inline.renderAttributedString(
+        baseURL: self.baseURL,
+        textStyles: self.textStyles,
+        softBreakMode: self.softBreakMode,
+        attributes: self.attributes
       )
   }
 }
