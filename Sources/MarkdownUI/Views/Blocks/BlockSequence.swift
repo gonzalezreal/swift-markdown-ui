@@ -3,7 +3,6 @@ import SwiftUI
 struct BlockSequence<Data, Content>: View
 where
   Data: Sequence,
-  Data.Element: Hashable,
   Content: View
 {
   @Environment(\.multilineTextAlignment) private var textAlignment
@@ -24,10 +23,10 @@ where
 
   var body: some View {
     VStack(alignment: self.textAlignment.alignment.horizontal, spacing: 0) {
-      ForEach(self.data, id: \.self) { element in
+      ForEach(self.data, id: \.index) { element in
         self.content(element.index, element.value)
           .onPreferenceChange(BlockMarginsPreference.self) { value in
-            self.blockMargins[element.hashValue] = value
+            self.blockMargins[element.index] = value
           }
           .padding(.top, self.topPaddingLength(for: element))
       }
@@ -39,10 +38,9 @@ where
       return 0
     }
 
-    let topSpacing = self.blockMargins[element.hashValue]?.top
-    let predecessor = self.data[element.index - 1]
+    let topSpacing = self.blockMargins[element.index]?.top
     let predecessorBottomSpacing =
-      self.tightSpacingEnabled ? 0 : self.blockMargins[predecessor.hashValue]?.bottom
+      self.tightSpacingEnabled ? 0 : self.blockMargins[element.index - 1]?.bottom
 
     return [topSpacing, predecessorBottomSpacing]
       .compactMap { $0 }

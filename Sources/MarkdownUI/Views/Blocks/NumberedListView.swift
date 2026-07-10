@@ -37,12 +37,16 @@ struct NumberedListView: View {
       items: self.items,
       start: self.start,
       markerStyle: self.numberedListMarker,
-      markerWidth: self.markerWidth
+      markerWidth: self.markerWidth,
+      measureMarkerWidth: self.items.count > 1
     )
     .environment(\.listLevel, self.listLevel + 1)
     .environment(\.tightSpacingEnabled, self.isTight)
     .onColumnWidthChange { columnWidths in
-      self.markerWidth = columnWidths[0]
+      let markerWidth = columnWidths[self.listLevel + 1]
+      guard markerWidth != self.markerWidth else { return }
+      self.markerWidth = markerWidth
     }
+    .stopColumnWidthPropagation()
   }
 }
