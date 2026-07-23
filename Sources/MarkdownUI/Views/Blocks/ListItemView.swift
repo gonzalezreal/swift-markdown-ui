@@ -8,17 +8,20 @@ struct ListItemView: View {
   private let number: Int
   private let markerStyle: BlockStyle<ListMarkerConfiguration>
   private let markerWidth: CGFloat?
+  private let measureMarkerWidth: Bool
 
   init(
     item: RawListItem,
     number: Int,
     markerStyle: BlockStyle<ListMarkerConfiguration>,
-    markerWidth: CGFloat?
+    markerWidth: CGFloat?,
+    measureMarkerWidth: Bool
   ) {
     self.item = item
     self.number = number
     self.markerStyle = markerStyle
     self.markerWidth = markerWidth
+    self.measureMarkerWidth = measureMarkerWidth
   }
 
   var body: some View {
@@ -37,7 +40,7 @@ struct ListItemView: View {
       self.markerStyle
         .makeBody(configuration: .init(listLevel: self.listLevel, itemNumber: self.number))
         .textStyleFont()
-        .readWidth(column: 0)
+        .readWidth(column: self.listLevel, enabled: self.measureMarkerWidth)
         .frame(width: self.markerWidth, alignment: .trailing)
     }
     #if os(visionOS)
