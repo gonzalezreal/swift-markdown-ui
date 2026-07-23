@@ -1,16 +1,13 @@
 import SwiftUI
 
 extension View {
-  @ViewBuilder
   func readWidth(column: Int, enabled: Bool = true) -> some View {
-    if enabled {
-      self.background(
+    self.background {
+      if enabled {
         GeometryReader { proxy in
           Color.clear.preference(key: ColumnWidthPreference.self, value: [column: proxy.size.width])
         }
-      )
-    } else {
-      self
+      }
     }
   }
 
