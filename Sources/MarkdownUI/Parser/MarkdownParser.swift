@@ -318,7 +318,7 @@ extension UnsafeNode {
       return node
     case .table(let columnAlignments, let rows):
       guard let table = cmark_find_syntax_extension("table"),
-        let node = cmark_node_new_with_ext(ExtensionNodeTypes.shared.CMARK_NODE_TABLE, table)
+        let node = cmark_node_new_with_ext(ExtensionNodeTypes.shared.table, table)
       else {
         return nil
       }
@@ -355,7 +355,7 @@ extension UnsafeNode {
 
   fileprivate static func make(_ tableRow: RawTableRow) -> UnsafeNode? {
     guard let table = cmark_find_syntax_extension("table"),
-      let node = cmark_node_new_with_ext(ExtensionNodeTypes.shared.CMARK_NODE_TABLE_ROW, table)
+      let node = cmark_node_new_with_ext(ExtensionNodeTypes.shared.tableRow, table)
     else {
       return nil
     }
@@ -365,7 +365,7 @@ extension UnsafeNode {
 
   fileprivate static func make(_ tableCell: RawTableCell) -> UnsafeNode? {
     guard let table = cmark_find_syntax_extension("table"),
-      let node = cmark_node_new_with_ext(ExtensionNodeTypes.shared.CMARK_NODE_TABLE_CELL, table)
+      let node = cmark_node_new_with_ext(ExtensionNodeTypes.shared.tableCell, table)
     else {
       return nil
     }
@@ -402,7 +402,7 @@ extension UnsafeNode {
     case .strikethrough(let children):
       guard let strikethrough = cmark_find_syntax_extension("strikethrough"),
         let node = cmark_node_new_with_ext(
-          ExtensionNodeTypes.shared.CMARK_NODE_STRIKETHROUGH, strikethrough)
+          ExtensionNodeTypes.shared.strikethrough, strikethrough)
       else {
         return nil
       }
@@ -483,33 +483,83 @@ private struct UnsafeNodeSequence: Sequence {
   }
 }
 
-// Extension node types are not exported in `cmark_gfm_extensions`,
-// so we need to look for them in the symbol table
+// Extension node types are not exported in `cmark_gfm_extensions`. Upstream
+// recovers them with dlopen(nil)/dlsym("CMARK_NODE_TABLE") — but App Review's
+// automated binary scan flags exactly those dlsym name literals as non-public
+// API references ("_CMARK_NODE_TABLE" et al., automated rejection). Recover the
+// runtime-assigned type values through PUBLIC cmark API instead: parse a tiny
+// fixture that produces one node of each extension kind, then read the values
+// off the resulting tree with cmark_node_get_type(). The names compared below
+// come from each extension's own get_type_string callback (table.c returns
+// "table" / "table_header" / "table_row" / "table_cell"; strikethrough.c
+// returns "strikethrough"); a header row and a body row share the same node
+// TYPE, so either name may capture it. On any failure a value stays
+// CMARK_NODE_NONE — the same degradation upstream had when dlsym missed.
 private struct ExtensionNodeTypes {
-  let CMARK_NODE_TABLE: cmark_node_type
-  let CMARK_NODE_TABLE_ROW: cmark_node_type
-  let CMARK_NODE_TABLE_CELL: cmark_node_type
-  let CMARK_NODE_STRIKETHROUGH: cmark_node_type
+  let table: cmark_node_type
+  let tableRow: cmark_node_type
+  let tableCell: cmark_node_type
+  let strikethrough: cmark_node_type
 
   static let shared = ExtensionNodeTypes()
 
   private init() {
-    func findNodeType(_ name: String, in handle: UnsafeMutableRawPointer!) -> cmark_node_type? {
-      guard let symbol = dlsym(handle, name) else {
-        return nil
-      }
-      return symbol.assumingMemoryBound(to: cmark_node_type.self).pointee
+    let resolved = Self.resolveFromFixtureParse()
+    self.table = resolved.table
+    self.tableRow = resolved.tableRow
+    self.tableCell = resolved.tableCell
+    self.strikethrough = resolved.strikethrough
+  }
+
+  private static func resolveFromFixtureParse() -> (
+    table: cmark_node_type, tableRow: cmark_node_type,
+    tableCell: cmark_node_type, strikethrough: cmark_node_type
+  ) {
+    cmark_gfm_core_extensions_ensure_registered()
+
+    var table = CMARK_NODE_NONE
+    var tableRow = CMARK_NODE_NONE
+    var tableCell = CMARK_NODE_NONE
+    var strikethrough = CMARK_NODE_NONE
+
+    // One strikethrough inline + one table with a header row AND a body row
+    // (a header-only table would surface only the "table_header" name).
+    let fixture = "~~x~~\n\n| a |\n| - |\n| b |\n"
+
+    guard let parser = cmark_parser_new(CMARK_OPT_DEFAULT) else {
+      return (table, tableRow, tableCell, strikethrough)
+    }
+    defer { cmark_parser_free(parser) }
+
+    for name in ["strikethrough", "table"] {
+      guard let syntaxExtension = cmark_find_syntax_extension(name) else { continue }
+      cmark_parser_attach_syntax_extension(parser, syntaxExtension)
     }
 
-    let handle = dlopen(nil, RTLD_LAZY)
+    cmark_parser_feed(parser, fixture, fixture.utf8.count)
+    guard let document = cmark_parser_finish(parser) else {
+      return (table, tableRow, tableCell, strikethrough)
+    }
+    defer { cmark_node_free(document) }
 
-    self.CMARK_NODE_TABLE = findNodeType("CMARK_NODE_TABLE", in: handle) ?? CMARK_NODE_NONE
-    self.CMARK_NODE_TABLE_ROW = findNodeType("CMARK_NODE_TABLE_ROW", in: handle) ?? CMARK_NODE_NONE
-    self.CMARK_NODE_TABLE_CELL =
-      findNodeType("CMARK_NODE_TABLE_CELL", in: handle) ?? CMARK_NODE_NONE
-    self.CMARK_NODE_STRIKETHROUGH =
-      findNodeType("CMARK_NODE_STRIKETHROUGH", in: handle) ?? CMARK_NODE_NONE
+    guard let iterator = cmark_iter_new(document) else {
+      return (table, tableRow, tableCell, strikethrough)
+    }
+    defer { cmark_iter_free(iterator) }
 
-    dlclose(handle)
+    while cmark_iter_next(iterator) != CMARK_EVENT_DONE {
+      guard let node = cmark_iter_get_node(iterator),
+        let typeName = cmark_node_get_type_string(node)
+      else { continue }
+      switch String(cString: typeName) {
+      case "table": table = cmark_node_get_type(node)
+      case "table_header", "table_row": tableRow = cmark_node_get_type(node)
+      case "table_cell": tableCell = cmark_node_get_type(node)
+      case "strikethrough": strikethrough = cmark_node_get_type(node)
+      default: break
+      }
+    }
+
+    return (table, tableRow, tableCell, strikethrough)
   }
 }
