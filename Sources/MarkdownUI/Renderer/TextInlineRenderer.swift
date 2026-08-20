@@ -84,8 +84,8 @@ private struct TextInlineRenderer {
     case .space:
       self.defaultRender(.softBreak)
     case .lineBreak:
-      self.shouldSkipNextWhitespace = true
       self.defaultRender(.lineBreak)
+      self.shouldSkipNextWhitespace = true
     }
   }
 
@@ -105,12 +105,19 @@ private struct TextInlineRenderer {
   }
 
   private mutating func renderImage(_ source: String) {
+    self.shouldSkipNextWhitespace = false
+
     if let image = self.images[source] {
       self.result = self.result + Text(image)
     }
   }
 
   private mutating func defaultRender(_ inline: InlineNode) {
+    // Whatever is being rendered here consumes the pending skip: only text can
+    // *have* leading whitespace to drop, and a skip that outlives the inline it
+    // was meant for goes on to eat a space that belongs to the document.
+    self.shouldSkipNextWhitespace = false
+
     self.result =
       self.result
       + Text(

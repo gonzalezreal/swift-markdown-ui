@@ -92,6 +92,11 @@ private struct AttributedStringInlineRenderer {
   }
 
   private mutating func renderCode(_ code: String) {
+    // A code span is the one inline here that renders text without going
+    // through `renderText`, so it has to consume the pending skip itself —
+    // otherwise the skip lands on whatever text follows the span.
+    self.shouldSkipNextWhitespace = false
+
     self.result += .init(code, attributes: self.textStyles.code.mergingAttributes(self.attributes))
   }
 
