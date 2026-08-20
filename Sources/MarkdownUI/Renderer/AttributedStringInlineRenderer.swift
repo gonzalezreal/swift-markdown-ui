@@ -26,6 +26,7 @@ private struct AttributedStringInlineRenderer {
   private let softBreakMode: SoftBreak.Mode
   private var attributes: AttributeContainer
   private var shouldSkipNextWhitespace = false
+  private var underline = UnderlineTagState()
 
   init(
     baseURL: URL?,
@@ -101,6 +102,9 @@ private struct AttributedStringInlineRenderer {
     case "br":
       self.renderLineBreak()
       self.shouldSkipNextWhitespace = true
+    case "u":
+      self.underline.apply(isClosing: tag?.isClosing == true,
+                           style: self.textStyles.underline, to: &self.attributes)
     default:
       self.renderText(html)
     }

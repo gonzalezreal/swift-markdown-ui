@@ -17,6 +17,7 @@ final class HTMLTagTests: XCTestCase {
 
     // then
     XCTAssertEqual("sub", tag?.name)
+    XCTAssertEqual(false, tag?.isClosing)
   }
 
   func testOpeningTagWithAttributes() {
@@ -32,9 +33,11 @@ final class HTMLTagTests: XCTestCase {
   func testClosingTag() {
     let tag = HTMLTag("</sub>")
     XCTAssertEqual(tag?.name, "sub")
+    XCTAssertEqual(true, tag?.isClosing)
   }
 
   func testSelfClosingTag() {
     XCTAssertEqual("br", HTMLTag("<br />")?.name)
+    XCTAssertEqual(false, HTMLTag("<br />")?.isClosing)
   }
 }

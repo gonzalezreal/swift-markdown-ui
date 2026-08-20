@@ -115,6 +115,14 @@ public struct Theme {
   /// The strikethrough style.
   public var strikethrough: TextStyle = StrikethroughStyle(.single)
 
+  /// The underline style, applied to text wrapped in `<u>` tags.
+  ///
+  /// Markdown has no underline syntax, so `<u>` is the conventional way to ask
+  /// for one. Set this to ``EmptyTextStyle`` to render those tags as literal
+  /// text instead, which is how every other unrecognized inline HTML tag is
+  /// treated.
+  public var underline: TextStyle = UnderlineStyle(.single)
+
   /// The link style.
   public var link: TextStyle = EmptyTextStyle()
 
@@ -237,6 +245,14 @@ extension Theme {
   public func strikethrough<S: TextStyle>(@TextStyleBuilder strikethrough: () -> S) -> Theme {
     var theme = self
     theme.strikethrough = strikethrough()
+    return theme
+  }
+
+  /// Adds an underline style to the theme.
+  /// - Parameter underline: A text style builder that returns the underline style.
+  public func underline<S: TextStyle>(@TextStyleBuilder underline: () -> S) -> Theme {
+    var theme = self
+    theme.underline = underline()
     return theme
   }
 

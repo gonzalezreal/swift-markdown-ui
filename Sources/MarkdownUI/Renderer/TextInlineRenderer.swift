@@ -27,8 +27,9 @@ private struct TextInlineRenderer {
   private let textStyles: InlineTextStyles
   private let images: [String: Image]
   private let softBreakMode: SoftBreak.Mode
-  private let attributes: AttributeContainer
+  private var attributes: AttributeContainer
   private var shouldSkipNextWhitespace = false
+  private var underline = UnderlineTagState()
 
   init(
     baseURL: URL?,
@@ -95,6 +96,9 @@ private struct TextInlineRenderer {
     case "br":
       self.defaultRender(.lineBreak)
       self.shouldSkipNextWhitespace = true
+    case "u":
+      self.underline.apply(isClosing: tag?.isClosing == true,
+                           style: self.textStyles.underline, to: &self.attributes)
     default:
       self.defaultRender(.html(html))
     }
