@@ -26,7 +26,7 @@ private struct AttributedStringInlineRenderer {
   private let softBreakMode: SoftBreak.Mode
   private var attributes: AttributeContainer
   private var shouldSkipNextWhitespace = false
-  private var underline = UnderlineTagState()
+  private var formatting = FormattingTagState()
 
   init(
     baseURL: URL?,
@@ -103,15 +103,11 @@ private struct AttributedStringInlineRenderer {
   private mutating func renderHTML(_ html: String) {
     let tag = HTMLTag(html)
 
-    switch tag?.name.lowercased() {
-    case "br":
-      self.renderLineBreak()
+    // Not a tag at all (a comment, a declaration): nothing to draw.
+    guard let tag else { return }
+    if !self.formatting.apply(tag, styles: self.textStyles, to: &self.attributes) {
+      self.renderLineBreak()   // `<br>`
       self.shouldSkipNextWhitespace = true
-    case "u":
-      self.underline.apply(isClosing: tag?.isClosing == true,
-                           style: self.textStyles.underline, to: &self.attributes)
-    default:
-      self.renderText(html)
     }
   }
 

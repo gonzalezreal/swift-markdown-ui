@@ -58,10 +58,7 @@ final class SoftBreakWhitespaceTests: XCTestCase {
     return String(
       inlines[0].renderAttributedString(
         baseURL: nil,
-        textStyles: .init(
-          code: theme.code, emphasis: theme.emphasis, strong: theme.strong,
-          strikethrough: theme.strikethrough, underline: theme.underline, link: theme.link
-        ),
+        textStyles: .init(theme: theme),
         softBreakMode: .lineBreak,
         attributes: AttributeContainer()
       ).characters

@@ -118,10 +118,22 @@ public struct Theme {
   /// The underline style, applied to text wrapped in `<u>` tags.
   ///
   /// Markdown has no underline syntax, so `<u>` is the conventional way to ask
-  /// for one. Set this to ``EmptyTextStyle`` to render those tags as literal
-  /// text instead, which is how every other unrecognized inline HTML tag is
-  /// treated.
+  /// for one. Set this to ``EmptyTextStyle`` to draw the text plain; the tags
+  /// themselves are never shown.
+  ///
+  /// The other inline formatting tags reuse the styles above — `<b>`/`<strong>`
+  /// ``strong``, `<i>`/`<em>` ``emphasis``, `<s>`/`<del>`/`<strike>`
+  /// ``strikethrough``, `<kbd>` ``code`` — or have their own below.
   public var underline: TextStyle = UnderlineStyle(.single)
+
+  /// The highlight style, applied to text wrapped in `<mark>` tags.
+  public var mark: TextStyle = BackgroundColor(Color.yellow.opacity(0.4))
+
+  /// The superscript style, applied to text wrapped in `<sup>` tags.
+  public var superscriptStyle: TextStyle = SuperscriptStyle()
+
+  /// The subscript style, applied to text wrapped in `<sub>` tags.
+  public var subscriptStyle: TextStyle = SubscriptStyle()
 
   /// The link style.
   public var link: TextStyle = EmptyTextStyle()
@@ -253,6 +265,14 @@ extension Theme {
   public func underline<S: TextStyle>(@TextStyleBuilder underline: () -> S) -> Theme {
     var theme = self
     theme.underline = underline()
+    return theme
+  }
+
+  /// Adds a highlight style, for `<mark>`, to the theme.
+  /// - Parameter mark: A text style builder that returns the highlight style.
+  public func mark<S: TextStyle>(@TextStyleBuilder mark: () -> S) -> Theme {
+    var theme = self
+    theme.mark = mark()
     return theme
   }
 
