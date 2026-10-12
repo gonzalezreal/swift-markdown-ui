@@ -26,6 +26,7 @@ private struct AttributedStringInlineRenderer {
   private let softBreakMode: SoftBreak.Mode
   private var attributes: AttributeContainer
   private var shouldSkipNextWhitespace = false
+  private var formatting = FormattingTagState()
 
   init(
     baseURL: URL?,
@@ -91,18 +92,22 @@ private struct AttributedStringInlineRenderer {
   }
 
   private mutating func renderCode(_ code: String) {
+    // A code span is the one inline here that renders text without going
+    // through `renderText`, so it has to consume the pending skip itself —
+    // otherwise the skip lands on whatever text follows the span.
+    self.shouldSkipNextWhitespace = false
+
     self.result += .init(code, attributes: self.textStyles.code.mergingAttributes(self.attributes))
   }
 
   private mutating func renderHTML(_ html: String) {
     let tag = HTMLTag(html)
 
-    switch tag?.name.lowercased() {
-    case "br":
-      self.renderLineBreak()
+    // Not a tag at all (a comment, a declaration): nothing to draw.
+    guard let tag else { return }
+    if !self.formatting.apply(tag, styles: self.textStyles, to: &self.attributes) {
+      self.renderLineBreak()   // `<br>`
       self.shouldSkipNextWhitespace = true
-    default:
-      self.renderText(html)
     }
   }
 
